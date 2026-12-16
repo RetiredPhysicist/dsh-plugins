@@ -20,12 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26"
           registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
 
       - name: Resolve package from tag
         id: package
@@ -53,9 +56,10 @@ jobs:
       - name: Test
         working-directory: ${{ steps.package.outputs.dir }}
         run: |
-          if npm run | grep -q '^  test:ci$'; then
+          scripts=$(npm run --json | jq -r 'keys[]')
+          if grep -qx 'test:ci' <<<"$scripts"; then
             npm run test:ci
-          elif npm run | grep -q '^  test:unit$'; then
+          elif grep -qx 'test:unit' <<<"$scripts"; then
             npm run test:unit
           else
             npm test --if-present
@@ -67,7 +71,7 @@ jobs:
 
 
       - name: Generate SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
         with:
           path: ${{ steps.package.outputs.dir }}
           format: spdx-json
