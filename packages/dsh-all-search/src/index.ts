@@ -33,6 +33,7 @@ import type {
   WebSearchResult,
   WebSearchSource,
 } from '@deepseek-ai/dsh-web'
+import { searchParallel } from './parallel-mcp.js'
 
 export const name = 'all-search'
 export const inject = ['web']
@@ -61,6 +62,8 @@ export interface Config {
    * Enable when you want DeepSeek tools/fetch (same key as search).
    */
   deepseek_fetch?: boolean
+  /** Allow Parallel to recover eligible keyless Firecrawl searches. Off by default. */
+  parallel_search_fallback?: boolean
 }
 
 export const Config: z<Config> = z.object({
@@ -71,6 +74,7 @@ export const Config: z<Config> = z.object({
   tinyfish_fetch: z.boolean().description('Register TinyFish as the fetch provider (default false — the host usually supplies a local fetch provider)'),
   deepseek_api_key: z.string().description('DeepSeek API key (optional) — enables DeepSeek Search inside the anysearch wrapper'),
   deepseek_fetch: z.boolean().description('Register DeepSeek as a fetch provider (default false — the host usually supplies a local fetch provider)'),
+  parallel_search_fallback: z.boolean().description('Allow failed or empty keyless general searches to send the query to Parallel (default false)'),
 })
 
 const DEFAULT_BASE_URL = 'https://api.anysearch.com/mcp'
@@ -156,6 +160,12 @@ export class AnysearchProvider implements WebSearchProvider {
   }
 }
 
+class FirecrawlHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Firecrawl HTTP ${status}`)
+  }
+}
+
 /** Firecrawl general web search. Works keyless; Bearer only when an API key is provided. */
 export class FirecrawlSearchProvider implements WebSearchProvider {
   readonly id = 'firecrawl'
@@ -174,7 +184,7 @@ export class FirecrawlSearchProvider implements WebSearchProvider {
       signal,
       body: JSON.stringify({ query: request.query, limit: request.maxResults ?? 5 }),
     })
-    if (!resp.ok) throw new Error(`Firecrawl HTTP ${resp.status}`)
+    if (!resp.ok) throw new FirecrawlHttpError(resp.status)
     const data = (await resp.json()) as { data?: Array<Record<string, unknown>> }
     const sources: WebSearchSource[] = (data.data ?? []).map((r: any) => ({
       title: r.title ?? '',
@@ -397,6 +407,44 @@ export class DeepSeekFetchProvider implements WebFetchProvider {
   }
 }
 
+async function trySearch(
+  search: () => Promise<WebSearchResult>,
+  signal?: AbortSignal,
+): Promise<WebSearchResult | undefined> {
+  signal?.throwIfAborted()
+  let result: WebSearchResult | undefined
+  try {
+    result = await search()
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (error instanceof Error && error.name === 'AbortError') throw error
+  }
+  signal?.throwIfAborted()
+  return result?.sources.length ? result : undefined
+}
+
+async function searchWithParallelFallback(
+  firecrawl: FirecrawlSearchProvider,
+  request: WebSearchRequest,
+  signal?: AbortSignal,
+): Promise<WebSearchResult> {
+  let result: WebSearchResult
+  try {
+    result = await firecrawl.search(request, signal)
+  } catch (error) {
+    signal?.throwIfAborted()
+    const recoverable = error instanceof TypeError ||
+      (error instanceof FirecrawlHttpError && (error.status === 402 || error.status === 429 || error.status >= 500))
+    if (!recoverable) throw error
+    const recovered = await trySearch(() => searchParallel(request, signal), signal)
+    if (recovered) return recovered
+    throw error
+  }
+  signal?.throwIfAborted()
+  if (result.sources.length > 0) return result
+  return await trySearch(() => searchParallel(request, signal), signal) ?? result
+}
+
 export function apply(ctx: Context, config: Config): void {
   const anysearch = new AnysearchProvider(config.api_key ?? '', config.base_url ?? DEFAULT_BASE_URL)
   const firecrawl = new FirecrawlSearchProvider(config.firecrawl_api_key)
@@ -415,40 +463,31 @@ export function apply(ctx: Context, config: Config): void {
       Boolean(config.deepseek_api_key) ||
       firecrawl.available(),
     async search(request, signal) {
-      if (devIndex && isDeveloperQuery(request.query)) {
-        try {
-          const dev = await devIndex.search(request, signal)
-          if (dev.sources.length > 0) return dev
-        } catch {
-          // fall through to the next provider
-        }
+      signal?.throwIfAborted()
+      const developerQuery = isDeveloperQuery(request.query)
+      const tinyfishQuery = isNewsQuery(request.query) || isAcademicQuery(request.query)
+      if (devIndex && developerQuery) {
+        const dev = await trySearch(() => devIndex.search(request, signal), signal)
+        if (dev) return dev
       }
-      if (tinyfish && (isNewsQuery(request.query) || isAcademicQuery(request.query))) {
-        try {
-          const tf = await tinyfish.search(request, signal)
-          if (tf.sources.length > 0) return tf
-        } catch {
-          // fall through to the next provider
-        }
+      if (tinyfish && tinyfishQuery) {
+        const tf = await trySearch(() => tinyfish.search(request, signal), signal)
+        if (tf) return tf
       }
       if (deepseek) {
-        try {
-          const ds = await deepseek.search(request, signal)
-          if (ds.sources.length > 0) return ds
-        } catch {
-          // fall through to the next provider
-        }
+        const ds = await trySearch(() => deepseek.search(request, signal), signal)
+        if (ds) return ds
       }
       if (config.api_key) {
         return anysearch.search(request, signal)
       }
-      if (tinyfish) {
-        try {
-          const tf = await tinyfish.search(request, signal)
-          if (tf.sources.length > 0) return tf
-        } catch {
-          // fall through to Firecrawl
-        }
+      if (tinyfish && !tinyfishQuery) {
+        const tf = await trySearch(() => tinyfish.search(request, signal), signal)
+        if (tf) return tf
+      }
+      if (config.parallel_search_fallback === true && !config.firecrawl_api_key &&
+          !developerQuery && !tinyfishQuery && request.query.trim() && (request.maxResults ?? 5) >= 1) {
+        return searchWithParallelFallback(firecrawl, request, signal)
       }
       return firecrawl.search(request, signal)
     },

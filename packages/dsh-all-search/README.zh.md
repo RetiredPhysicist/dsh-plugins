@@ -37,15 +37,18 @@ provider 以 `anysearch` 注册到 `ctx.web`,内置的 `web_search` 工具会自
 |---|---|---|
 | `api_key` | – | AnySearch key。配置后查询走 AnySearch 网关。 |
 | `base_url` | – | MCP 端点覆盖 |
-| `firecrawl_api_key` | – | 可选 Firecrawl key（Bearer 配额）。配置 AnySearch 时还启用 Developer Index 分支 |
+| `firecrawl_api_key` | – | 可选 Firecrawl key（Bearer 配额）。配置后也会启用 Developer Index 分支 |
 | `tinyfish_api_key` | – | 可选 TinyFish key。启用免费新闻/学术搜索与全浏览器 Fetch |
 | `tinyfish_fetch` | – | 把 TinyFish 注册为 fetch provider（默认 `false`,宿主通常自带本地 fetch provider） |
 | `deepseek_api_key` | – | 可选 DeepSeek key。在 `anysearch` wrapper 内启用 DeepSeek Search（`POST /v1/tools/search`） |
 | `deepseek_fetch` | – | 把 DeepSeek 注册为 fetch provider（默认 `false`，原因同 `tinyfish_fetch`） |
+| `parallel_search_fallback` | – | 允许符合条件的无密钥 Firecrawl 搜索失败后尝试一次 [Parallel](https://docs.parallel.ai/integrations/mcp/quickstart)（默认 `false`） |
 
 没有 AnySearch key 时 provider 仍 available() = true，走 Firecrawl keyless。共享出口 IP 的 NAT/CI 会共用日额度；需要独立配额时设置 firecrawl_api_key。
 
-搜索路由：开发者查询 → Developer Index → TinyFish（新闻/学术）→ DeepSeek → AnySearch → TinyFish → Firecrawl。每把 key 都可选。
+配置对应密钥后，开发者查询优先走 Developer Index，新闻或学术查询优先走 TinyFish。接着尝试已配置的 DeepSeek。如果配置了 AnySearch，最后由 AnySearch 处理；否则先尝试尚未调用的 TinyFish（若已配置），再走 Firecrawl。
+
+在现有的 `all-search` 配置中设置 `parallel_search_fallback: true`，即可为普通网页搜索启用兜底。只有无密钥 Firecrawl 返回空结果、额度用尽或遇到连接或服务错误时，才尝试 Parallel。该请求沿用宿主的网络出口，使用免费额度。若 Parallel 不可用或没有结果，则返回原来的 Firecrawl 结果或错误。
 
 ## 隐私
 
@@ -54,6 +57,7 @@ provider 以 `anysearch` 注册到 `ctx.web`,内置的 `web_search` 工具会自
 - 没有 api_key 时查询发往 Firecrawl /v1/search
 - 配置 tinyfish_api_key 后,TinyFish 会在其 `/usage` 端点保留每次查询与抓取的 URL,按非私密检索层对待
 - 配置 deepseek_api_key 后,查询发往 DeepSeek `tools/search`（以及可选的 `tools/fetch`）,隐私面与 DeepSeek 聊天 API 相同
+- 启用 `parallel_search_fallback` 后，符合条件的失败或空结果查询会发往 `mcp.parallel.ai`。请求为匿名访问，并使用固定的插件 User-Agent。建议仅在搜索公开主题的配置中启用。
 
 ## 开发
 
