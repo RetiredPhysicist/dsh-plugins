@@ -95,6 +95,8 @@ export async function searchParallel(
   const sources: WebSearchSource[] = []
   for (const result of payload.results) {
     if (typeof result?.url !== 'string' || !/^https?:\/\//i.test(result.url)) continue
+    const url = URL.parse(result.url)
+    if (!url || url.username || url.password) continue
     sources.push({
       url: result.url,
       title: typeof result.title === 'string' ? result.title : undefined,

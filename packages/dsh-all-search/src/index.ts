@@ -160,12 +160,6 @@ export class AnysearchProvider implements WebSearchProvider {
   }
 }
 
-class FirecrawlHttpError extends Error {
-  constructor(readonly status: number) {
-    super(`Firecrawl HTTP ${status}`)
-  }
-}
-
 /** Firecrawl general web search. Works keyless; Bearer only when an API key is provided. */
 export class FirecrawlSearchProvider implements WebSearchProvider {
   readonly id = 'firecrawl'
@@ -175,17 +169,40 @@ export class FirecrawlSearchProvider implements WebSearchProvider {
     return true
   }
 
-  async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
+  async search(request: WebSearchRequest, signal?: AbortSignal, allowFallback = false): Promise<WebSearchResult> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (this.apiKey) headers.Authorization = `Bearer ${this.apiKey}`
-    const resp = await fetch(FIRECRAWL_SEARCH_URL, {
-      method: 'POST',
-      headers,
-      signal,
-      body: JSON.stringify({ query: request.query, limit: request.maxResults ?? 5 }),
-    })
-    if (!resp.ok) throw new FirecrawlHttpError(resp.status)
-    const data = (await resp.json()) as { data?: Array<Record<string, unknown>> }
+    const canRecover = allowFallback && !this.apiKey
+    const recover = () => trySearch(() => searchParallel(request, signal), signal)
+    const body = JSON.stringify({ query: request.query, limit: request.maxResults ?? 5 })
+    let resp: Response
+    try {
+      resp = await fetch(FIRECRAWL_SEARCH_URL, { method: 'POST', headers, signal, body })
+    } catch (error) {
+      signal?.throwIfAborted()
+      if (canRecover && error instanceof TypeError && error.name !== 'AbortError') {
+        const recovered = await recover()
+        if (recovered) return recovered
+      }
+      throw error
+    }
+    signal?.throwIfAborted()
+    if (!resp.ok) {
+      void resp.body?.cancel().catch(() => {})
+      if (canRecover && (resp.status === 402 || resp.status === 429 || resp.status >= 500)) {
+        const recovered = await recover()
+        if (recovered) return recovered
+      }
+      throw new Error(`Firecrawl HTTP ${resp.status}`)
+    }
+    const data = (await resp.json()) as { data?: Array<Record<string, unknown>>; success?: boolean; error?: unknown }
+    signal?.throwIfAborted()
+    // Only an explicit empty result set qualifies. An error envelope may also arrive with HTTP 200.
+    if (canRecover && Array.isArray(data.data) && data.data.length === 0 &&
+        (data.success === undefined || data.success === true) && !data.error) {
+      const recovered = await recover()
+      if (recovered) return recovered
+    }
     const sources: WebSearchSource[] = (data.data ?? []).map((r: any) => ({
       title: r.title ?? '',
       url: r.url ?? '',
@@ -423,28 +440,6 @@ async function trySearch(
   return result?.sources.length ? result : undefined
 }
 
-async function searchWithParallelFallback(
-  firecrawl: FirecrawlSearchProvider,
-  request: WebSearchRequest,
-  signal?: AbortSignal,
-): Promise<WebSearchResult> {
-  let result: WebSearchResult
-  try {
-    result = await firecrawl.search(request, signal)
-  } catch (error) {
-    signal?.throwIfAborted()
-    const recoverable = error instanceof TypeError ||
-      (error instanceof FirecrawlHttpError && (error.status === 402 || error.status === 429 || error.status >= 500))
-    if (!recoverable) throw error
-    const recovered = await trySearch(() => searchParallel(request, signal), signal)
-    if (recovered) return recovered
-    throw error
-  }
-  signal?.throwIfAborted()
-  if (result.sources.length > 0) return result
-  return await trySearch(() => searchParallel(request, signal), signal) ?? result
-}
-
 export function apply(ctx: Context, config: Config): void {
   const anysearch = new AnysearchProvider(config.api_key ?? '', config.base_url ?? DEFAULT_BASE_URL)
   const firecrawl = new FirecrawlSearchProvider(config.firecrawl_api_key)
@@ -485,11 +480,9 @@ export function apply(ctx: Context, config: Config): void {
         const tf = await trySearch(() => tinyfish.search(request, signal), signal)
         if (tf) return tf
       }
-      if (config.parallel_search_fallback === true && !config.firecrawl_api_key &&
-          !developerQuery && !tinyfishQuery && request.query.trim() && (request.maxResults ?? 5) >= 1) {
-        return searchWithParallelFallback(firecrawl, request, signal)
-      }
-      return firecrawl.search(request, signal)
+      const allowFallback = config.parallel_search_fallback === true &&
+        !developerQuery && !tinyfishQuery && request.query.trim().length > 0 && (request.maxResults ?? 5) >= 1
+      return firecrawl.search(request, signal, allowFallback)
     },
   }
   ctx.web.registerSearchProvider(wrapper)

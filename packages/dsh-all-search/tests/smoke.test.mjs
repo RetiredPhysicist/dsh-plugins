@@ -262,6 +262,8 @@ describe('optional Parallel search fallback', () => {
     { url: 'https://example.com/first', title: 'First', excerpts: ['one', 'two'], publish_date: '2026-01-01' },
     { url: 'https://example.com/second', title: 'Second' },
     { url: 'javascript:invalid' },
+    { url: 'https://' },
+    { url: 'https://user:password@example.com' },
     null,
   ]
   const payload = { results: pages }
@@ -284,6 +286,9 @@ describe('optional Parallel search fallback', () => {
   for (const [name, config, request, response, expected] of [
     ['off by default', {}, { query }, empty, [FIRECRAWL_SEARCH_URL]],
     ['explicitly off', { parallel_search_fallback: false }, { query }, empty, [FIRECRAWL_SEARCH_URL]],
+    ['a missing results field', enabled, { query }, () => Response.json({}), [FIRECRAWL_SEARCH_URL]],
+    ['an application error', enabled, { query }, () => Response.json({ success: false, data: [] }), [FIRECRAWL_SEARCH_URL]],
+    ['a denial in a successful HTTP response', enabled, { query }, () => Response.json({ error: 'Forbidden', data: [] }), [FIRECRAWL_SEARCH_URL]],
     ['successful Firecrawl', enabled, { query }, () => Response.json(FIRECRAWL_SAMPLE), [FIRECRAWL_SEARCH_URL]],
     ['keyed Firecrawl', { ...enabled, firecrawl_api_key: 'test' }, { query }, empty, [FIRECRAWL_SEARCH_URL]],
     ['configured AnySearch', { ...enabled, api_key: 'test' }, { query }, empty, [anysearch]],
@@ -298,6 +303,12 @@ describe('optional Parallel search fallback', () => {
       assert.deepEqual(urls(), expected)
     })
   }
+
+  it('keeps malformed Firecrawl results local', async (t) => {
+    const { provider, urls } = setup(t, enabled, () => Response.json({ data: [null] }))
+    await assert.rejects(provider.search({ query }), TypeError)
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL])
+  })
 
   it('stops after a successful DeepSeek search with recovery enabled', async (t) => {
     const { provider, urls } = setup(t, { ...enabled, deepseek_api_key: 'test' }, () =>
@@ -444,6 +455,7 @@ describe('optional Parallel search fallback', () => {
         text: async () => {
           deadline.abort(new DOMException('timed out', 'TimeoutError'))
           init.signal.throwIfAborted()
+          return JSON.stringify(rpc)
         },
       }
     })
