@@ -1,6 +1,6 @@
 {
   "name": "dsh-dejavu-memory",
-  "version": "0.5.15",
+  "version": "0.5.16",
   "description": "DeepSeek Harness plugin: DejaVu memory client — automated long-term memory (boot/read/search/create/update/delete) backed by your own DejaVu MCP server.",
   "type": "module",
   "main": "dist/index.js",
@@ -30,9 +30,9 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.2",
-    "@deepseek-ai/schemastery": "~3.20.0"
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.3",
+    "@deepseek-ai/schemastery": "~3.20.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

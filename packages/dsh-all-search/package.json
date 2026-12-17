@@ -1,6 +1,6 @@
 {
   "name": "dsh-all-search",
-  "version": "0.2.27",
+  "version": "0.2.28",
   "description": "DeepSeek Harness plugin: AnySearch-backed web search with optional TinyFish and DeepSeek search/fetch, registered into ctx.web.",
   "type": "module",
   "main": "dist/index.js",
@@ -30,9 +30,9 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-web": "0.3.0-rc.2",
-    "@deepseek-ai/schemastery": "~3.20.0"
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-web": "0.3.0-rc.3",
+    "@deepseek-ai/schemastery": "~3.20.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

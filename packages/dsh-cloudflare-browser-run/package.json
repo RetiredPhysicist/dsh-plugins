@@ -1,6 +1,6 @@
 {
   "name": "dsh-cloudflare-browser-run",
-  "version": "0.2.20",
+  "version": "0.2.21",
   "description": "DeepSeek Harness plugin: web browsing tools (markdown / screenshot / pdf / crawl) powered by Cloudflare Browser Run — real headless Chrome with JS rendering, login sessions and WebMCP support.",
   "type": "module",
   "main": "dist/index.js",
@@ -31,9 +31,9 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.2",
-    "@deepseek-ai/schemastery": "~3.20.0"
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.3",
+    "@deepseek-ai/schemastery": "~3.20.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
