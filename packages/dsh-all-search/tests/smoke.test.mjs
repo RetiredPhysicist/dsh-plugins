@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
 import {
   apply as applySearch,
+  Config,
+  DEEPSEEK_SEARCH_URL,
   FIRECRAWL_SEARCH_URL,
   TINYFISH_SEARCH_URL,
 } from '../src/index.ts'
@@ -247,5 +249,236 @@ describe('deepseek wrapper routing', () => {
     const { ctx, fetchRegistered } = makeCtx()
     applySearch(ctx, { deepseek_api_key: 'sk-test' })
     assert.equal(fetchRegistered.length, 0)
+  })
+})
+
+describe('optional Parallel search fallback', () => {
+  const query = 'python asyncio task cancellation'
+  const enabled = { parallel_search_fallback: true }
+  const parallel = 'https://mcp.parallel.ai/mcp?tools=web_search'
+  const anysearch = 'https://api.anysearch.com/mcp'
+  const tinyfish = `${TINYFISH_SEARCH_URL}?query=arxiv+paper&domain_type=research_paper`
+  const pages = [
+    { url: 'https://example.com/first', title: 'First', excerpts: ['one', 'two'], publish_date: '2026-01-01' },
+    { url: 'https://example.com/second', title: 'Second' },
+    { url: 'javascript:invalid' },
+    { url: 'https://' },
+    { url: 'https://user:password@example.com' },
+    null,
+  ]
+  const payload = { results: pages }
+  const rpc = { jsonrpc: '2.0', id: 1, result: { structuredContent: payload } }
+  const empty = () => Response.json({ data: [] })
+
+  function setup(t, config, handler) {
+    const { ctx, registered, fetchRegistered } = makeCtx()
+    applySearch(ctx, Config(config))
+    const fetch = mockFetch(handler)
+    t.after(fetch.restore)
+    assert.equal(registered.length, 1)
+    assert.equal(fetchRegistered.length, 0)
+    return {
+      provider: registered[0],
+      urls: () => fetch.calls.map(({ url }) => url),
+    }
+  }
+
+  for (const [name, config, request, response, expected] of [
+    ['off by default', {}, { query }, empty, [FIRECRAWL_SEARCH_URL]],
+    ['explicitly off', { parallel_search_fallback: false }, { query }, empty, [FIRECRAWL_SEARCH_URL]],
+    ['a missing results field', enabled, { query }, () => Response.json({}), [FIRECRAWL_SEARCH_URL]],
+    ['an application error', enabled, { query }, () => Response.json({ success: false, data: [] }), [FIRECRAWL_SEARCH_URL]],
+    ['a denial in a successful HTTP response', enabled, { query }, () => Response.json({ error: 'Forbidden', data: [] }), [FIRECRAWL_SEARCH_URL]],
+    ['successful Firecrawl', enabled, { query }, () => Response.json(FIRECRAWL_SAMPLE), [FIRECRAWL_SEARCH_URL]],
+    ['keyed Firecrawl', { ...enabled, firecrawl_api_key: 'test' }, { query }, empty, [FIRECRAWL_SEARCH_URL]],
+    ['configured AnySearch', { ...enabled, api_key: 'test' }, { query }, empty, [anysearch]],
+    ['developer intent', enabled, { query: 'github repo' }, empty, [FIRECRAWL_SEARCH_URL]],
+    ['news intent', enabled, { query: 'latest news' }, empty, [FIRECRAWL_SEARCH_URL]],
+    ['academic intent', { ...enabled, tinyfish_api_key: 'test' }, { query: 'arxiv paper' }, empty, [tinyfish, FIRECRAWL_SEARCH_URL]],
+    ['zero result limit', enabled, { query, maxResults: 0 }, empty, [FIRECRAWL_SEARCH_URL]],
+  ]) {
+    it(`sends no Parallel requests for ${name}`, async (t) => {
+      const { provider, urls } = setup(t, config, response)
+      await provider.search(request)
+      assert.deepEqual(urls(), expected)
+    })
+  }
+
+  it('keeps malformed Firecrawl results local', async (t) => {
+    const { provider, urls } = setup(t, enabled, () => Response.json({ data: [null] }))
+    await assert.rejects(provider.search({ query }), TypeError)
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL])
+  })
+
+  it('stops after a successful DeepSeek search with recovery enabled', async (t) => {
+    const { provider, urls } = setup(t, { ...enabled, deepseek_api_key: 'test' }, () =>
+      Response.json({ results: [{ title: 'DS', url: 'https://example.com' }] }),
+    )
+    assert.equal((await provider.search({ query })).sources[0].title, 'DS')
+    assert.deepEqual(urls(), [DEEPSEEK_SEARCH_URL])
+  })
+
+  it('keeps the Developer Index ahead of AnySearch and TinyFish', async (t) => {
+    const config = { ...enabled, api_key: 'fixture', firecrawl_api_key: 'fixture', tinyfish_api_key: 'fixture' }
+    const { provider, urls } = setup(t, config, () =>
+      Response.json({ data: [{ title: 'Repo', url: 'https://example.com/repo' }] }),
+    )
+    assert.equal((await provider.search({ query: 'github repo' })).sources[0].title, 'Repo')
+    assert.deepEqual(urls(), ['https://api.firecrawl.dev/v2/search/developer'])
+  })
+
+  it('uses one anonymous, attributed request after Firecrawl returns no results', async (t) => {
+    const key = process.env.PARALLEL_API_KEY
+    process.env.PARALLEL_API_KEY = 'fixture-secret'
+    t.after(() => {
+      if (key === undefined) delete process.env.PARALLEL_API_KEY
+      else process.env.PARALLEL_API_KEY = key
+    })
+    const { provider, urls } = setup(t, enabled, (url, init) => {
+      if (url === FIRECRAWL_SEARCH_URL) {
+        assert.deepEqual(init.headers, { 'Content-Type': 'application/json' })
+        return empty()
+      }
+      assert.deepEqual(init.headers, {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'User-Agent': 'dsh-all-search (+https://github.com/RetiredPhysicist/dsh-plugins)',
+      })
+      assert.equal(init.credentials, 'omit')
+      assert.equal(init.redirect, 'error')
+      assert.deepEqual(JSON.parse(init.body), {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'web_search',
+          arguments: {
+            objective: 'Find reliable public sources that directly answer the search topic.',
+            search_queries: [query],
+          },
+        },
+      })
+      return Response.json(rpc)
+    })
+    assert.deepEqual(await provider.search({ query, maxResults: 1 }), {
+      sources: [{ url: pages[0].url, title: 'First', snippet: 'one\n\ntwo', publishedAt: '2026-01-01' }],
+      truncated: true,
+    })
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel])
+  })
+
+  for (const status of [402, 429, 503]) {
+    it(`recovers a Firecrawl ${status} without retrying it`, async (t) => {
+      const { provider, urls } = setup(t, enabled, (url) =>
+        url === FIRECRAWL_SEARCH_URL
+          ? new Response(null, { status, headers: { 'Retry-After': '600' } })
+          : Response.json(rpc),
+      )
+      assert.equal((await provider.search({ query })).sources.length, 2)
+      assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel])
+    })
+  }
+
+  for (const status of [400, 401, 403, 451]) {
+    it(`preserves a Firecrawl ${status} without calling Parallel`, async (t) => {
+      const { provider, urls } = setup(t, enabled, () => new Response(null, { status }))
+      await assert.rejects(provider.search({ query }), { message: `Firecrawl HTTP ${status}` })
+      assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL])
+    })
+  }
+
+  it('recovers a Firecrawl connection failure and accepts multiline SSE with notifications', async (t) => {
+    const { provider, urls } = setup(t, enabled, (url) => {
+      if (url === FIRECRAWL_SEARCH_URL) throw new TypeError('fetch failed')
+      const result = { content: [{ type: 'text', text: JSON.stringify(payload) }] }
+      const sse = 'data: {"method":"notifications/progress"}\r\n\r\n' +
+        `data: {"jsonrpc":"2.0","id":1,\r\ndata: "result":${JSON.stringify(result)}}\r\n\r\n`
+      return new Response(sse, { headers: { 'Content-Type': 'text/event-stream' } })
+    })
+    assert.equal((await provider.search({ query })).sources.length, 2)
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel])
+  })
+
+  it('leaves the original empty result when the MCP tool fails', async (t) => {
+    const { provider, urls } = setup(t, enabled, (url) =>
+      url === FIRECRAWL_SEARCH_URL ? empty() : Response.json({ id: 1, result: { isError: true } }),
+    )
+    assert.deepEqual(await provider.search({ query }), { sources: [], truncated: false })
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel])
+  })
+
+  it('makes no requests for a cancelled search', async (t) => {
+    const { provider, urls } = setup(t, enabled, empty)
+    await assert.rejects(provider.search({ query }, AbortSignal.abort()), { name: 'AbortError' })
+    assert.deepEqual(urls(), [])
+  })
+
+  for (const terminal of [false, true]) {
+    it(`makes no further requests when cancelled during ${terminal ? 'Firecrawl' : 'DeepSeek'}`, async (t) => {
+      const controller = new AbortController()
+      const config = terminal ? enabled : { ...enabled, deepseek_api_key: 'test' }
+      const { provider, urls } = setup(t, config, () => {
+        controller.abort()
+        return empty()
+      })
+      await assert.rejects(provider.search({ query }, controller.signal), { name: 'AbortError' })
+      assert.deepEqual(urls(), [terminal ? FIRECRAWL_SEARCH_URL : DEEPSEEK_SEARCH_URL])
+    })
+  }
+
+  it('cancels the Parallel body read through the caller signal', async (t) => {
+    const controller = new AbortController()
+    const { provider, urls } = setup(t, enabled, (url, init) => {
+      if (url === FIRECRAWL_SEARCH_URL) return empty()
+      return {
+        ok: true,
+        text: async () => {
+          controller.abort(new Error('caller stopped'))
+          init.signal.throwIfAborted()
+        },
+      }
+    })
+    await assert.rejects(provider.search({ query }, controller.signal), /caller stopped/)
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel])
+  })
+
+  it('bounds stalled MCP bodies and preserves the primary error on timeout', async (t) => {
+    const deadline = new AbortController()
+    t.mock.method(AbortSignal, 'timeout', (ms) => {
+      assert.equal(ms, 12000)
+      return deadline.signal
+    })
+    const { provider, urls } = setup(t, enabled, (url, init) => {
+      if (url === FIRECRAWL_SEARCH_URL) return new Response(null, { status: 503 })
+      return {
+        ok: true,
+        text: async () => {
+          deadline.abort(new DOMException('timed out', 'TimeoutError'))
+          init.signal.throwIfAborted()
+          return JSON.stringify(rpc)
+        },
+      }
+    })
+    await assert.rejects(provider.search({ query }, new AbortController().signal), /Firecrawl HTTP 503/)
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel])
+  })
+
+  it('honors Retry-After in seconds and HTTP-date format with no retries or credentials', async (t) => {
+    let now = Date.UTC(2026, 0, 1)
+    t.mock.method(Date, 'now', () => now)
+    const { provider, urls } = setup(t, enabled, (url) => {
+      if (url === FIRECRAWL_SEARCH_URL) return empty()
+      const retryAfter = urls().length === 2 ? '600' : new Date(now + 10000).toUTCString()
+      return new Response(null, { status: 429, headers: { 'Retry-After': retryAfter } })
+    })
+    await provider.search({ query })
+    now += 300000
+    await provider.search({ query })
+    now += 300000
+    await provider.search({ query })
+    now += 9000
+    await provider.search({ query })
+    assert.deepEqual(urls(), [FIRECRAWL_SEARCH_URL, parallel, FIRECRAWL_SEARCH_URL,
+      FIRECRAWL_SEARCH_URL, parallel, FIRECRAWL_SEARCH_URL])
   })
 })
