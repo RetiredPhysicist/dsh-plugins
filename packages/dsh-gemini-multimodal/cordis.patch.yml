@@ -1,12 +1,6 @@
 # Plugin bundle for dsh-gemini-multimodal.
-# Add this bundle to a profile to expose Gemini multimodal tools.
-# Configure the provider in the profile/settings layer:
-#
-#   - id: gemini-multimodal
-#     name: 'dsh-gemini-multimodal'
-#     config:
-#       provider: gemini_api          # or antigravity_cli
-#       api_key: <your gemini key>    # required for gemini_api
+# Registers the multimodal tools into ctx.tools. Override this row in the
+# profile to set provider and api_key; see README.md.
 - insert:
     - id: gemini-multimodal
       name: 'dsh-gemini-multimodal'

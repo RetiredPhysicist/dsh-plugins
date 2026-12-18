@@ -1,14 +1,6 @@
 # Plugin bundle for dsh-dejavu-memory.
-# Registers the DejaVu memory tools (dejavu_boot / dejavu_read / dejavu_search /
-# dejavu_create / dejavu_update / dejavu_delete). Configure your own DejaVu MCP server:
-#
-#   - id: dejavu
-#     name: 'dsh-dejavu-memory'
-#     config:
-#       mcp_url: http://localhost:PORT/mcp
-#       mcp_headers:
-#         CF-Access-Client-Id: <client id>
-#         CF-Access-Client-Secret: <client secret>
+# Registers the DejaVu memory tools into ctx.tools. Override this row in the
+# profile to set mcp_url, mcp_auth, or mcp_headers; see README.md.
 - insert:
     - id: dejavu
       name: 'dsh-dejavu-memory'

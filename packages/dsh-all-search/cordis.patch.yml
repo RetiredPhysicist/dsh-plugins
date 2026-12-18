@@ -1,11 +1,7 @@
 # Plugin bundle for dsh-all-search.
-# Registers the AnySearch search provider into ctx.web. Configure the API key
-# via a credential ref (recommended) or a direct value:
-#
-#   - id: all-search
-#     name: 'dsh-all-search'
-#     config:
-#       api_key_ref: ANYSEARCH_API_KEY   # env var name (recommended)
+# Registers the search provider into ctx.web. Override this row in the profile
+# to set api_key / firecrawl_api_key / tinyfish_api_key / deepseek_api_key or
+# other options; see README.md.
 - insert:
     - id: all-search
       name: 'dsh-all-search'

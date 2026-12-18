@@ -1,7 +1,6 @@
 # Plugin bundle for dsh-codebuddy-sdk.
-# Registers the CodeBuddy provider adapter into ctx.llm.
-# Multi-turn history, tool calls, and streaming are implemented; the CLI is
-# invoked per Harness step and resumed from an imported session file.
+# Registers the CodeBuddy provider adapter into ctx.llm. Override this row in
+# the profile to set model, pathToCodebuddyCode, or other options; see README.md.
 - insert:
     - id: codebuddy
       name: 'dsh-codebuddy-sdk'
