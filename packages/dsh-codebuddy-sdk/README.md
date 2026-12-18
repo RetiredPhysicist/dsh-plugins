@@ -4,7 +4,7 @@
 
 # dsh-codebuddy-sdk
 
-Registers **CodeBuddy** (Tencent Agent SDK) as an LLM provider adapter for DeepSeek Harness (`ctx.llm`), so the Harness can run a CodeBuddy model while keeping its own tools, session, and UI.
+Registers **CodeBuddy** (Tencent Agent SDK) as an LLM provider adapter for DeepSeek Harness (`ctx.llm`). The adapter runs a CodeBuddy model while the Harness keeps its own tools, session, and UI.
 
 > Port of [pi-codebuddy-sdk](https://github.com/RetiredPhysicist/pi-plugins/tree/main/packages/pi-codebuddy-sdk).
 
@@ -12,7 +12,7 @@ Registers **CodeBuddy** (Tencent Agent SDK) as an LLM provider adapter for DeepS
 
 ## What it does
 
-- Advertises the CLI's own model catalog on the `codebuddy` provider route
+- Advertises the CLI's model catalog on the `codebuddy` provider route, with a built-in fallback entry when discovery fails
 - Streams text, reasoning, and tool calls into the Harness `StreamChunk` protocol
 - Bridges Harness tools to CodeBuddy through an in-process SDK MCP server, so the Harness still executes every tool
 - Re-imports the Harness history into a CodeBuddy session file and resumes it per step, which is what makes multi-turn context survive the per-step CLI lifetime
@@ -24,26 +24,26 @@ Registers **CodeBuddy** (Tencent Agent SDK) as an LLM provider adapter for DeepS
 dsh plugin add dsh-codebuddy-sdk
 ```
 
-Requires the `codebuddy` CLI on `PATH`, signed in (`codebuddy` works standalone).
+Requires the `codebuddy` CLI on `PATH` and signed in (`codebuddy` works standalone). Pass `--profile <name>` to target a profile other than the default.
 
 ```yaml
 - id: codebuddy
   name: dsh-codebuddy-sdk
   config:
     provider: codebuddy            # provider route (default codebuddy)
-    model: hy3-preview-agent-ioa   # default model id (default: CLI's own default)
+    model: hy3-preview-agent-ioa   # default model id; omitted: built-in fallback hy3-preview-agent-ioa
     # pathToCodebuddyCode: /opt/homebrew/bin/codebuddy
     # permissionMode: bypassPermissions
 ```
 
-Pick the model with the Harness model selector; `codebuddy/<id>` routes through this adapter.
+Pick the model with the Harness model selector; `<provider>/<id>` (default `codebuddy/<id>`) routes through this adapter.
 
 ## Configuration
 
 | key | default | meaning |
 |---|---|---|
 | `provider` | `codebuddy` | provider route registered with `ctx.llm` |
-| `model` | CLI default | model id sent when the request names none |
+| `model` | `hy3-preview-agent-ioa` | model id sent when the request names none |
 | `pathToCodebuddyCode` | `PATH` lookup | explicit CLI path |
 | `cwd` | process cwd | working directory for the CLI |
 | `permissionMode` | `bypassPermissions` | CLI permission mode; the Harness owns tool approval |
@@ -52,9 +52,7 @@ Pick the model with the Harness model selector; `codebuddy/<id>` routes through 
 
 ## Privacy
 
-- Talks to the local `codebuddy` CLI only; no extra network hop.
-- No credentials are read or stored; the CLI's own auth is reused.
-- Tool arguments and results pass between the Harness and the CLI over the local control protocol.
+The plugin starts the local `codebuddy` CLI; requests to the model provider go through the CLI's own connection and authentication. The plugin does not read or store credentials. Tool arguments and results pass between the Harness and the CLI over the local control protocol.
 
 ## Development
 

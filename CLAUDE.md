@@ -27,4 +27,4 @@ npm run typecheck --if-present
 npm run test:ci 2>/dev/null || npm test --if-present
 ```
 
-CI runs the same commands for the packages a push touched.
+CI runs the same commands for the packages a push touched, or all packages when none changed.

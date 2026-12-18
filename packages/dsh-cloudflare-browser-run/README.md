@@ -4,19 +4,19 @@
 
 # dsh-cloudflare-browser-run
 
-A DeepSeek Harness plugin that gives the agent **real browser access**: headless Chrome on Cloudflare's network, so JS-rendered pages, screenshots, and PDFs all just work.
+A DeepSeek Harness plugin that adds Cloudflare Browser Run tools: rendered markdown, screenshots, PDFs, and multi-page crawls via Cloudflare's headless browser.
 
-> Port of [pi-cloudflare-browser-run](https://github.com/RetiredPhysicist/pi-plugins/tree/main/packages/pi-cloudflare-browser-run), built to the dsh (Cordis) plugin spec.
+> Port of [pi-cloudflare-browser-run](https://github.com/RetiredPhysicist/pi-plugins/tree/main/packages/pi-cloudflare-browser-run).
 
 [English](README.md) · [中文](README.zh.md)
 
-## Why
+## Overview
 
-The built-in `web_fetch` is a plain HTTP fetch — JS pages come back empty and SSRF protection is deferred upstream. This plugin adds a real browser:
+The built-in `web_fetch` retrieves the raw HTTP response, so pages that render content with JavaScript can come back without their main content. This plugin sends requests through Cloudflare Browser Run:
 
-- clean **markdown** from any public page (SPA/JS included)
-- **screenshots** (PNG) and **PDFs**
-- login-capable sessions and WebMCP sites
+- **markdown** of public pages, including SPA/JS-rendered content
+- **screenshots** (PNG) and **PDFs** saved locally
+- multi-page **crawls** with status polling
 
 ## Quick start
 
@@ -58,9 +58,9 @@ Account id: `dash.cloudflare.com/<ACCOUNT_ID>/...`.
 
 ## Privacy
 
-- **Public web only**: every URL passes an SSRF guard (localhost / private IPs / IPv6 literals / userinfo rejected) before the API is called.
+- **Public web only**: URLs are checked before any API call; localhost, private IPs, IPv6 literals, and URLs with userinfo are rejected.
 - The token lives only in your config file — never logged, never stored by the plugin.
-- Browser Run identifies itself as a well-behaved bot, the compliant way to fetch.
+- Requests go to the Cloudflare Browser Run API using the configured account and token.
 
 ## Development
 

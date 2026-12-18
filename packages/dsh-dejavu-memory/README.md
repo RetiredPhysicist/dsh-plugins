@@ -8,7 +8,7 @@ Connects DeepSeek Harness to **DejaVu**: session-start boot + daily briefing, pl
 
 > Port of [pi-dejavu-memory](https://github.com/RetiredPhysicist/pi-plugins/tree/main/packages/pi-dejavu-memory) — same protocol, same tool names.
 
-The [OpenAI/Codex plugin](https://github.com/RetiredPhysicist/openai-plugins/tree/main/plugins/dejavu-memory) is the only client that opens the interactive memory graph. dsh uses the same server through tools only, with no graph UI and no user-facing MCP setup.
+The [OpenAI/Codex plugin](https://github.com/RetiredPhysicist/openai-plugins/tree/main/plugins/dejavu-memory) provides an interactive memory graph. dsh uses the same server through tools only, with no graph UI; the MCP endpoint is configured per plugin.
 
 <p align="center">
   <img src="assets/readme/dejavu-memory-graph.webp" width="100%" alt="The OpenAI/Codex DejaVu Memory plugin showing the memory tree as an interactive graph">
@@ -64,10 +64,11 @@ For a server behind Cloudflare Access (e.g. dejavu.example.com), use the **servi
 | `mcp_url` | yes | your DejaVu MCP endpoint (Streamable HTTP) |
 | `mcp_auth` | no | legacy; prefer `mcp_headers` for Cloudflare Access service token |
 | `mcp_headers` | no | extra headers merged into every MCP request (e.g. Cloudflare Access service token) |
+| `protocol_version` | no | MCP protocol version (default `2024-11-05`) |
 
 ## Tool naming
 
-The `dejavu_boot` / `dejavu_read` prefixes make the memory tools explicit in the tool list and in the boot protocol, so agents call them directly instead of probing for a generic resource first.
+The `dejavu_` prefix separates the memory tools from other tools in the tool list and lets agents find them by prefix.
 
 ## License
 

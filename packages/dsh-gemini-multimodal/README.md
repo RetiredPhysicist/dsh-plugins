@@ -4,22 +4,22 @@
 
 # dsh-gemini-multimodal
 
-Gives DeepSeek Harness **multimodal perception**: the harness model (e.g. DeepSeek) is text-only, so this plugin delegates seeing/hearing to **Gemini** — image/audio/video/document understanding, transcription, and image generation.
+Adds multimodal tools to DeepSeek Harness: image, audio, video, and document understanding, transcription, and image generation, executed through **Gemini** or a local `agy` CLI.
 
 [English](README.md) · [中文](README.zh.md)
 
-## Why
+## Overview
 
-DeepSeek models are text-only. When a task involves a screenshot, a chart, a voice memo, a video clip, or a PDF, this plugin lets the agent actually look and listen — and keep the judgment in the main model.
+When a task involves an image, a chart, a voice memo, a video clip, or a PDF, the plugin sends it to Gemini for analysis or transcription and returns text to the main model.
 
 ## Two providers (pick one)
 
 | provider | what it needs | when to use |
 |---|---|---|
-| `gemini_api` | a Gemini API key from **aistudio.google.com** | default; direct REST, fast, one HTTP call |
-| `antigravity_cli` | local [`agy`](https://antigravity.google) CLI, signed in with your Google account | no key to manage; uses your Antigravity/Google One quota |
+| `gemini_api` | a Gemini API key from **aistudio.google.com** | direct REST call with an API key |
+| `antigravity_cli` | local [`agy`](https://antigravity.google) CLI, signed in with your Google account | no API key; uses the `agy` CLI's own authentication |
 
-**Where to get the key (gemini_api):** go to `aistudio.google.com` → sign in with your Google account → **Get API key** → Create API key. Keys start with `AIza...` or `AQ.` — both work. Pro/Google One subscribers get the same free-tier API quota (image generation is rate-limited on the free tier).
+**Where to get the key (gemini_api):** go to `aistudio.google.com`, sign in with your Google account, then **Get API key** and create a key. API rate limits and quotas are set by Google.
 
 **antigravity_cli setup:** `curl -fsSL https://antigravity.google/cli/install.sh | bash`, then run `agy` once and sign in. No key needed.
 
@@ -29,7 +29,7 @@ DeepSeek models are text-only. When a task involves a screenshot, a chart, a voi
 dsh plugin --profile web add dsh-gemini-multimodal
 ```
 
-Configure in your profile/settings layer (optional — **zero-config**: with no config at all it defaults to `antigravity_cli` and works if `agy` is installed):
+Configuration is optional. Without a `provider` entry the plugin uses `antigravity_cli`, which requires `agy` on `PATH`.
 
 ```yaml
 - id: gemini-multimodal
@@ -46,12 +46,12 @@ Configure in your profile/settings layer (optional — **zero-config**: with no 
 |---|---|
 | `media_understand` | analyze an image / audio / video / URL (OCR, charts, UI, spoken words) |
 | `media_transcribe` | verbatim text of audio/video, timestamps where useful |
-| `image_generate` | text prompt → PNG saved locally (free-tier image quota is low; 429s possible) |
+| `image_generate` | text prompt → PNG saved locally (subject to the provider's image quota) |
 | `read_document` | summarize or answer questions about PDF / Office / text files |
 
 ## Security notes (antigravity_cli)
 
-Headless `agy -p` cannot prompt for permissions, so the plugin passes `--dangerously-skip-permissions` by default. That grants the agent full tool access for that run. To tighten: set `skip_permissions: false` and add allow-rules in `~/.gemini/antigravity-cli/settings.json` (e.g. `read_file(...)`, deny `shell`). Prefer `gemini_api` when you need a narrower trust boundary.
+Headless `agy -p` cannot prompt for permissions, so the plugin passes `--dangerously-skip-permissions` by default. That grants the agent full tool access for that run. To change this, set `skip_permissions: false` and add allow-rules in `~/.gemini/antigravity-cli/settings.json` (for example allow `read_file(...)` and deny `shell`). `gemini_api` does not run a local agent with tool permissions.
 
 ## Privacy
 
@@ -72,7 +72,3 @@ npm run build
 
 MIT
 
-## Changelog
-
-- **0.1.1** — bump for CI publish validation; zero-config default provider (antigravity_cli) with friendly setup guidance.
-- **0.1.0** — initial release: dual providers (gemini_api / antigravity_cli), 4 multimodal tools.

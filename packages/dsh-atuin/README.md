@@ -6,7 +6,7 @@
 
 Record every prompt you type into DeepSeek Harness into your **atuin** shell history — searchable with `atuin search` and your shell integration (Ctrl-R).
 
-> Port of [pi-atuin](https://github.com/RetiredPhysicist/pi-plugins/tree/main/packages/pi-atuin). dsh has no terminal UI; this is its atuin bridge.
+> Port of [pi-atuin](https://github.com/RetiredPhysicist/pi-plugins/tree/main/packages/pi-atuin).
 
 [English](README.md) · [中文](README.zh.md)
 
@@ -27,7 +27,7 @@ atuin history end --exit 0 <ID>
 dsh plugin --profile web add dsh-atuin
 ```
 
-Requires a running atuin daemon (standard atuin setup). A missing `atuin` or stopped daemon is silently skipped — sessions never break.
+Requires a running atuin daemon (standard atuin setup). If `atuin` is not on `PATH`, the spawn error is ignored; a stopped daemon also does not interrupt the session.
 
 ## Config
 
