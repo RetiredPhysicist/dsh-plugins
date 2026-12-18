@@ -1,6 +1,6 @@
 {
   "name": "dsh-gemini-multimodal",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "description": "DeepSeek Harness plugin: multimodal tools (image/audio/video/document understanding, transcription, image generation) via Gemini API or the local Antigravity CLI.",
   "type": "module",
   "main": "dist/index.js",
@@ -37,7 +37,7 @@
   },
   "dependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
     "@deepseek-ai/schemastery": "~3.20.1"
   },
   "devDependencies": {
