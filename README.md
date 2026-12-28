@@ -14,12 +14,12 @@ These plugins add web search, browser automation, shell-history recording, long-
 
 | package | version | npm | what it adds |
 | --- | --- | --- | --- |
-| [`dsh-all-search`](packages/dsh-all-search) | 0.2.29 | [`dsh-all-search`](https://www.npmjs.com/package/dsh-all-search) | Search provider `anysearch` on `ctx.web`, with optional AnySearch, Firecrawl, TinyFish, DeepSeek, and Parallel backends. |
-| [`dsh-atuin`](packages/dsh-atuin) | 0.1.10 | [`dsh-atuin`](https://www.npmjs.com/package/dsh-atuin) | Appends each typed prompt to local [atuin](https://github.com/atuinsh/atuin) history. |
-| [`dsh-cloudflare-browser-run`](packages/dsh-cloudflare-browser-run) | 0.2.22 | [`dsh-cloudflare-browser-run`](https://www.npmjs.com/package/dsh-cloudflare-browser-run) | Tools `browse`, `screenshot`, `pdf`, `crawl`, `crawl_status` via Cloudflare Browser Run. |
-| [`dsh-codebuddy-sdk`](packages/dsh-codebuddy-sdk) | 0.1.18 | [`dsh-codebuddy-sdk`](https://www.npmjs.com/package/dsh-codebuddy-sdk) | LLM adapter on `ctx.llm` for the local CodeBuddy CLI. |
-| [`dsh-dejavu-memory`](packages/dsh-dejavu-memory) | 0.5.17 | [`dsh-dejavu-memory`](https://www.npmjs.com/package/dsh-dejavu-memory) | Tools `dejavu_boot`, `dejavu_read`, `dejavu_search`, `dejavu_create`, `dejavu_update`, `dejavu_delete`. |
-| [`dsh-gemini-multimodal`](packages/dsh-gemini-multimodal) | 0.1.20 | [`dsh-gemini-multimodal`](https://www.npmjs.com/package/dsh-gemini-multimodal) | Tools `media_understand`, `media_transcribe`, `image_generate`, `read_document`. |
+| [`dsh-all-search`](packages/dsh-all-search) | 0.2.31 | [`dsh-all-search`](https://www.npmjs.com/package/dsh-all-search) | Search provider `anysearch` on `ctx.web`, with optional AnySearch, Firecrawl, TinyFish, DeepSeek, and Parallel backends. |
+| [`dsh-atuin`](packages/dsh-atuin) | 0.1.11 | [`dsh-atuin`](https://www.npmjs.com/package/dsh-atuin) | Appends each typed prompt to local [atuin](https://github.com/atuinsh/atuin) history. |
+| [`dsh-cloudflare-browser-run`](packages/dsh-cloudflare-browser-run) | 0.2.24 | [`dsh-cloudflare-browser-run`](https://www.npmjs.com/package/dsh-cloudflare-browser-run) | Tools `browse`, `screenshot`, `pdf`, `crawl`, `crawl_status` via Cloudflare Browser Run. |
+| [`dsh-codebuddy-sdk`](packages/dsh-codebuddy-sdk) | 0.1.20 | [`dsh-codebuddy-sdk`](https://www.npmjs.com/package/dsh-codebuddy-sdk) | LLM adapter on `ctx.llm` for the local CodeBuddy CLI. |
+| [`dsh-dejavu-memory`](packages/dsh-dejavu-memory) | 0.5.19 | [`dsh-dejavu-memory`](https://www.npmjs.com/package/dsh-dejavu-memory) | Tools `dejavu_boot`, `dejavu_read`, `dejavu_search`, `dejavu_create`, `dejavu_update`, `dejavu_delete`. |
+| [`dsh-gemini-multimodal`](packages/dsh-gemini-multimodal) | 0.1.22 | [`dsh-gemini-multimodal`](https://www.npmjs.com/package/dsh-gemini-multimodal) | Tools `media_understand`, `media_transcribe`, `image_generate`, `read_document`. |
 
 Versions match `packages/<name>/package.json` in this tree. Every package has an English and a Chinese README, for example `packages/dsh-all-search/README.md` and `README.zh.md`.
 
