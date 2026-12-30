@@ -14,12 +14,12 @@
 
 | 包 | 版本 | npm | 补充的能力 |
 | --- | --- | --- | --- |
-| [`dsh-all-search`](packages/dsh-all-search) | 0.2.29 | [`dsh-all-search`](https://www.npmjs.com/package/dsh-all-search) | 在 `ctx.web` 上注册搜索提供方 `anysearch`，可选 AnySearch、Firecrawl、TinyFish、DeepSeek、Parallel 后端。 |
-| [`dsh-atuin`](packages/dsh-atuin) | 0.1.10 | [`dsh-atuin`](https://www.npmjs.com/package/dsh-atuin) | 把每条手输提示追加到本机 [atuin](https://github.com/atuinsh/atuin) 历史。 |
-| [`dsh-cloudflare-browser-run`](packages/dsh-cloudflare-browser-run) | 0.2.22 | [`dsh-cloudflare-browser-run`](https://www.npmjs.com/package/dsh-cloudflare-browser-run) | 工具 `browse`、`screenshot`、`pdf`、`crawl`、`crawl_status`，走 Cloudflare Browser Run。 |
-| [`dsh-codebuddy-sdk`](packages/dsh-codebuddy-sdk) | 0.1.18 | [`dsh-codebuddy-sdk`](https://www.npmjs.com/package/dsh-codebuddy-sdk) | 在 `ctx.llm` 上注册本机 CodeBuddy CLI 的 LLM 适配器。 |
-| [`dsh-dejavu-memory`](packages/dsh-dejavu-memory) | 0.5.17 | [`dsh-dejavu-memory`](https://www.npmjs.com/package/dsh-dejavu-memory) | 工具 `dejavu_boot`、`dejavu_read`、`dejavu_search`、`dejavu_create`、`dejavu_update`、`dejavu_delete`。 |
-| [`dsh-gemini-multimodal`](packages/dsh-gemini-multimodal) | 0.1.20 | [`dsh-gemini-multimodal`](https://www.npmjs.com/package/dsh-gemini-multimodal) | 工具 `media_understand`、`media_transcribe`、`image_generate`、`read_document`。 |
+| [`dsh-all-search`](packages/dsh-all-search) | 0.2.32 | [`dsh-all-search`](https://www.npmjs.com/package/dsh-all-search) | 在 `ctx.web` 上注册搜索提供方 `anysearch`，可选 AnySearch、Firecrawl、TinyFish、DeepSeek、Parallel 后端。 |
+| [`dsh-atuin`](packages/dsh-atuin) | 0.1.11 | [`dsh-atuin`](https://www.npmjs.com/package/dsh-atuin) | 把每条手输提示追加到本机 [atuin](https://github.com/atuinsh/atuin) 历史。 |
+| [`dsh-cloudflare-browser-run`](packages/dsh-cloudflare-browser-run) | 0.2.25 | [`dsh-cloudflare-browser-run`](https://www.npmjs.com/package/dsh-cloudflare-browser-run) | 工具 `browse`、`screenshot`、`pdf`、`crawl`、`crawl_status`，走 Cloudflare Browser Run。 |
+| [`dsh-codebuddy-sdk`](packages/dsh-codebuddy-sdk) | 0.1.21 | [`dsh-codebuddy-sdk`](https://www.npmjs.com/package/dsh-codebuddy-sdk) | 在 `ctx.llm` 上注册本机 CodeBuddy CLI 的 LLM 适配器。 |
+| [`dsh-dejavu-memory`](packages/dsh-dejavu-memory) | 0.5.20 | [`dsh-dejavu-memory`](https://www.npmjs.com/package/dsh-dejavu-memory) | 工具 `dejavu_boot`、`dejavu_read`、`dejavu_search`、`dejavu_create`、`dejavu_update`、`dejavu_delete`。 |
+| [`dsh-gemini-multimodal`](packages/dsh-gemini-multimodal) | 0.1.23 | [`dsh-gemini-multimodal`](https://www.npmjs.com/package/dsh-gemini-multimodal) | 工具 `media_understand`、`media_transcribe`、`image_generate`、`read_document`。 |
 
 版本与本仓库 `packages/<name>/package.json` 一致。每个包都有英文和中文 README，例如 `packages/dsh-all-search/README.md` 与 `README.zh.md`。
 
